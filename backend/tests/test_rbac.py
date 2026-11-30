@@ -91,6 +91,33 @@ class RbacTests(unittest.TestCase):
         self.assertIn(ROLE_UNIVERSITY, me['roles'])
         self.assertEqual(me['university_id'], university_id)
 
+    def test_permission_matrix(self):
+        """四角色 × 关键运营接口的权限矩阵（至少 12 组）。"""
+        candidate = self.register('矩阵考生')
+        operator = self.register('矩阵运营')
+        self.grant(operator['id'], ROLE_OPERATOR)
+        admin = self.register('矩阵管理员')
+        self.grant(admin['id'], ROLE_ADMIN)
+        cases = [
+            (candidate, '/api/ops/behavior', 403),
+            (candidate, '/api/ops/tier-distribution', 403),
+            (candidate, '/api/ops/report', 403),
+            (candidate, '/api/ops/system-config', 403),
+            (candidate, '/api/ops/permissions', 403),
+            (operator, '/api/ops/behavior', 200),
+            (operator, '/api/ops/tier-distribution', 200),
+            (operator, '/api/ops/report', 200),
+            (operator, '/api/ops/system-config', 403),
+            (operator, '/api/ops/permissions', 403),
+            (admin, '/api/ops/behavior', 200),
+            (admin, '/api/ops/tier-distribution', 200),
+            (admin, '/api/ops/system-config', 200),
+            (admin, '/api/ops/permissions', 200),
+        ]
+        for account, path, expected in cases:
+            response = self.client.get(path, headers=account['headers'])
+            self.assertEqual(response.status_code, expected, f'{account["email"]} {path}')
+
     def test_role_rows_are_idempotent(self):
         account = self.register('重复授权')
         self.grant(account['id'], ROLE_OPERATOR)
