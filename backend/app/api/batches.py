@@ -1,7 +1,7 @@
 """批次与填报时间配置（FR-M10-01）。
 
 - ``GET /api/batches``：登录即可读（批次下拉、填报时间展示）；
-- ``PUT /api/ops/batches``：仅管理员（``require_admin`` / ADMIN_EMAILS 白名单），
+- ``PUT /api/ops/batches``：运营或系统管理员（``require_roles('operator','admin')``，ADMIN_EMAILS 白名单兜底），
   更新后写审计 ``batch.update``（detail 记录实际变更的批次名），与配置更新同一事务提交。
 """
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -9,12 +9,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import current_user, require_admin
+from app.core.security import current_user, require_roles
 from app.models.entities import User
 from app.services import audit
 from app.services import batches as batch_service
 
 router = APIRouter(tags=['批次与填报时间'])
+operator_admin = require_roles('operator', 'admin')
 
 
 class BatchItemIn(BaseModel):
@@ -37,7 +38,7 @@ def get_batches(active_only: bool = Query(False), user: User = Depends(current_u
 
 
 @router.put('/ops/batches')
-def update_batches(body: BatchesIn, request: Request, admin: User = Depends(require_admin),
+def update_batches(body: BatchesIn, request: Request, admin: User = Depends(operator_admin),
                    db: Session = Depends(get_db)):
     before = batch_service.snapshot(db)
     try:

@@ -127,6 +127,8 @@ class UserOut(BaseModel):
     email: str
     name: str
     profile: ProfileIn | None
+    roles: list[str] = []
+    university_id: int | None = None
 
 class NameIn(BaseModel):
     name: str = Field(min_length=1, max_length=40)

@@ -4,7 +4,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import hash_password, verify_password, create_token, current_user
-from app.models.entities import User, Profile
+from app.core.roles import ROLE_CANDIDATE
+from app.models.entities import User, Profile, UserRole
 from app.schemas.dto import RegisterIn, LoginIn, UserOut, ProfileIn, NameIn, PasswordIn
 from app.services import audit
 
@@ -27,6 +28,7 @@ def _try_audit(db: Session, user, action: str, target: str | None = None,
 @router.post('/register', status_code=201)
 def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
     user = User(email=body.email, name=body.name, password_hash=hash_password(body.password))
+    user.role_links.append(UserRole(role_code=ROLE_CANDIDATE))
     db.add(user)
     try:
         db.commit()

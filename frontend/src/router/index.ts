@@ -21,12 +21,12 @@ const router = createRouter({
         {
           path: "profile",
           component: () => import("../views/ProfileView.vue"),
-          meta: { title: "考生画像", subtitle: "MY PROFILE" },
+          meta: { title: "考生画像", subtitle: "MY PROFILE", roles: ["candidate"] },
         },
         {
           path: "study-abroad",
           component: () => import("../views/StudyAbroadView.vue"),
-          meta: { title: "留学规划", subtitle: "STUDY ABROAD" },
+          meta: { title: "留学规划", subtitle: "STUDY ABROAD", roles: ["candidate"] },
         },
         {
           path: "data",
@@ -46,12 +46,12 @@ const router = createRouter({
         {
           path: "planner",
           component: () => import("../views/PlannerView.vue"),
-          meta: { title: "志愿规划中心", subtitle: "MY PATH" },
+          meta: { title: "志愿规划中心", subtitle: "MY PATH", roles: ["candidate"] },
         },
         {
           path: "plans",
           component: () => import("../views/PlansView.vue"),
-          meta: { title: "我的志愿方案", subtitle: "SAVED PLANS" },
+          meta: { title: "我的志愿方案", subtitle: "SAVED PLANS", roles: ["candidate"] },
         },
         {
           path: "process",
@@ -71,12 +71,12 @@ const router = createRouter({
         {
           path: "favorites",
           component: () => import("../views/FavoritesView.vue"),
-          meta: { title: "我的收藏", subtitle: "FAVORITES" },
+          meta: { title: "我的收藏", subtitle: "FAVORITES", roles: ["candidate"] },
         },
         {
           path: "quality",
           component: () => import("../views/QualityView.vue"),
-          meta: { title: "数据质量", subtitle: "DATA QUALITY" },
+          meta: { title: "数据质量", subtitle: "DATA QUALITY", roles: ["operator", "admin"] },
         },
         {
           path: "faq",
@@ -87,6 +87,11 @@ const router = createRouter({
           path: "account",
           component: () => import("../views/AccountView.vue"),
           meta: { title: "个人中心", subtitle: "ACCOUNT" },
+        },
+        {
+          path: "403",
+          component: () => import("../views/ForbiddenView.vue"),
+          meta: { title: "无访问权限", subtitle: "FORBIDDEN" },
         },
       ],
     },
@@ -99,6 +104,8 @@ router.beforeEach(async (to) => {
   if (!to.meta.public && !auth.token)
     return { path: "/login", query: { redirect: to.fullPath } };
   if (to.path === "/login" && auth.token) return "/";
+  const roles = to.meta.roles as string[] | undefined;
+  if (roles?.length && !auth.hasRole(...roles)) return { path: "/403" };
   document.title = `${to.meta.title || "阳光志愿"} · SunPath`;
 });
 export default router;

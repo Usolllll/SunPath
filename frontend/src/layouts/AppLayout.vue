@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, type Component } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
   LayoutDashboard,
@@ -39,22 +39,23 @@ const route = useRoute();
 const router = useRouter();
 const mobileOpen = ref(false);
 const showHelp = ref(false);
-const nav = [
+const nav: { path: string; label: string; icon: Component; roles?: string[] }[] = [
   { path: "/", label: "规划概览", icon: LayoutDashboard },
-  { path: "/profile", label: "考生画像", icon: ContactRound },
-  { path: "/study-abroad", label: "留学规划", icon: Globe2 },
+  { path: "/profile", label: "考生画像", icon: ContactRound, roles: ["candidate"] },
+  { path: "/study-abroad", label: "留学规划", icon: Globe2, roles: ["candidate"] },
   { path: "/data", label: "招生数据中心", icon: School },
   { path: "/analysis", label: "智能院校匹配", icon: Sparkles },
   { path: "/ai-chat", label: "AI 问答", icon: MessageCircle },
-  { path: "/planner", label: "志愿规划中心", icon: Route },
-  { path: "/plans", label: "我的志愿方案", icon: FolderHeart },
+  { path: "/planner", label: "志愿规划中心", icon: Route, roles: ["candidate"] },
+  { path: "/plans", label: "我的志愿方案", icon: FolderHeart, roles: ["candidate"] },
   { path: "/process", label: "录取进程", icon: CalendarClock },
   { path: "/notices", label: "政策资讯", icon: Newspaper },
   { path: "/messages", label: "消息中心", icon: Mail },
-  { path: "/favorites", label: "我的收藏", icon: Heart },
-  { path: "/quality", label: "数据质量", icon: ShieldCheck },
+  { path: "/favorites", label: "我的收藏", icon: Heart, roles: ["candidate"] },
+  { path: "/quality", label: "数据质量", icon: ShieldCheck, roles: ["operator", "admin"] },
   { path: "/faq", label: "常见问题", icon: CircleHelp },
 ];
+const visibleNav = computed(() => nav.filter((item) => !item.roles || auth.hasRole(...item.roles)));
 const profile = computed(() => auth.user?.profile);
 onMounted(() => {
   void favorites.load();
@@ -105,7 +106,7 @@ function command(value: string) {
       <div class="workspace-label">我的升学工作台 <span>2026</span></div>
       <nav class="main-nav">
         <RouterLink
-          v-for="item in nav"
+          v-for="item in visibleNav"
           :key="item.path"
           :to="item.path"
           :class="{ active: route.path === item.path }"

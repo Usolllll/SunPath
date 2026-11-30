@@ -8,6 +8,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.roles import ROLE_ADMIN, ROLE_CODES
 from app.models.entities import User
 
 bearer = HTTPBearer(auto_error=False)
@@ -44,8 +45,36 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bear
         raise error
 
 
-def require_admin(user: User = Depends(current_user)) -> User:
-    """运营看板/全站报表等聚合数据只对管理员开放（ADMIN_EMAILS 白名单）。"""
-    if (user.email or '').lower() not in set(get_settings().admin_emails):
-        raise HTTPException(status_code=403, detail='仅管理员可查看运营数据')
-    return user
+def has_role(user: User, *codes: str) -> bool:
+    """当前用户是否具备任一角色；admin 视为拥有全部权限。"""
+    if not codes:
+        return True
+    owned = set(user.roles or [])
+    return ROLE_ADMIN in owned or bool(owned & set(codes))
+
+
+def _legacy_admin(user: User) -> bool:
+    """历史 ADMIN_EMAILS 白名单兜底，避免已有部署和测试失效。"""
+    return (user.email or '').lower() in set(get_settings().admin_emails)
+
+
+def require_roles(*codes: str):
+    """生成角色依赖：满足任一角色即通过；历史管理员白名单在含 admin 时兜底。"""
+    invalid = set(codes) - set(ROLE_CODES)
+    if invalid:
+        raise ValueError(f'未知角色: {sorted(invalid)}')
+
+    def checker(user: User = Depends(current_user)) -> User:
+        if has_role(user, *codes):
+            return user
+        if ROLE_ADMIN in codes and _legacy_admin(user):
+            return user
+        detail = '仅管理员可访问该资源' if set(codes) == {ROLE_ADMIN} else '仅运营或管理员可访问该资源'
+        raise HTTPException(status_code=403, detail=detail)
+
+    return checker
+
+
+# 兼容旧调用：require_admin 仍是“管理员”依赖
+require_admin = require_roles(ROLE_ADMIN)
+

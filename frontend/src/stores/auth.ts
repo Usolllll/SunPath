@@ -1,5 +1,5 @@
+import { computed, ref } from "vue";
 import { defineStore } from "pinia";
-import { ref } from "vue";
 import { api } from "../api";
 import type { User } from "../api/types";
 
@@ -7,6 +7,15 @@ export const useAuth = defineStore("auth", () => {
   const token = ref(localStorage.getItem("sunpath.token") || "");
   const user = ref<User | null>(null);
   const hydrated = ref(false);
+  const roles = computed(() => user.value?.roles ?? []);
+
+  /** admin 视为拥有全部角色；其余按角色交集判断。 */
+  function hasRole(...codes: string[]) {
+    if (!codes.length) return true;
+    if (roles.value.includes("admin")) return true;
+    return codes.some((code) => roles.value.includes(code));
+  }
+
   function accept(data: { access_token: string; user: User }) {
     token.value = data.access_token;
     user.value = data.user;
@@ -29,5 +38,5 @@ export const useAuth = defineStore("auth", () => {
       }
     }
   }
-  return { token, user, hydrated, accept, clear, load };
+  return { token, user, roles, hydrated, hasRole, accept, clear, load };
 });

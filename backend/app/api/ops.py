@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import current_user, require_admin
+from app.core.security import current_user, require_admin, require_roles
 from app.models.entities import AuditLog, DataVersion, Favorite, University, User
 from app.services import audit
 from app.services import config_view
@@ -25,6 +25,9 @@ from app.services import quality as quality_service
 from app.services import report as report_service
 
 router = APIRouter(prefix='/ops', tags=['运营与数据质量'])
+
+# 运营数据：运营与系统管理员可见；系统配置/权限审计仍只给系统管理员
+operator_admin = require_roles('operator', 'admin')
 
 
 class ReviewIn(BaseModel):
@@ -144,27 +147,27 @@ def profile_completeness(user: User = Depends(current_user)):
 # ---------------------------------------------------------------- 管理员看板（M9）
 @router.get('/behavior')
 def behavior(days: int = Query(30, ge=7, le=90),
-             admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+             admin: User = Depends(operator_admin), db: Session = Depends(get_db)):
     """行为看板（仅管理员）：注册/建方案/提交/投档结果查询/收藏，按天补零。"""
     return report_service.behavior(db, days)
 
 
 @router.get('/tier-distribution')
-def tier_distribution(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+def tier_distribution(admin: User = Depends(operator_admin), db: Session = Depends(get_db)):
     """梯度分布（仅管理员）：遍历已保存方案的 risk 字段统计冲稳保。"""
     return report_service.tier_distribution(db)
 
 
 @router.get('/report')
 def operations_report(days: int = Query(30, ge=7, le=90),
-                      admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+                      admin: User = Depends(operator_admin), db: Session = Depends(get_db)):
     """运营报表（仅管理员）：用户/方案/收藏/消息/梯度/行为/数据质量汇总。"""
     return report_service.report(db, days)
 
 
 @router.get('/report/export')
 def report_export(request: Request, days: int = Query(30, ge=7, le=90),
-                  admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+                  admin: User = Depends(operator_admin), db: Session = Depends(get_db)):
     """导出运营报表 CSV（仅管理员；UTF-8 BOM + safe_cell 防公式注入，写审计）。"""
     result = report_service.report(db, days)
     audit.log_action(db, admin, 'report.export', target=f'report:{days}d',
@@ -180,7 +183,7 @@ def report_export(request: Request, days: int = Query(30, ge=7, le=90),
 # ------------------------------------------------- 数据版本审核与发布（M3-05）
 @router.get('/data-versions')
 def data_version_list(status: str = Query('', max_length=20),
-                      admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+                      admin: User = Depends(operator_admin), db: Session = Depends(get_db)):
     """数据版本台账（仅管理员）：审核状态、当前版本与来源，可按 pending/approved/rejected 过滤。"""
     if status and status not in data_versions.REVIEW_LABELS:
         raise HTTPException(422, '审核状态只能是 pending / approved / rejected')
@@ -189,7 +192,7 @@ def data_version_list(status: str = Query('', max_length=20),
 
 @router.post('/data-versions/{version_id}/review')
 def data_version_review(version_id: int, body: ReviewIn, request: Request,
-                        admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+                        admin: User = Depends(operator_admin), db: Session = Depends(get_db)):
     """审核数据版本（仅管理员）：通过即发布为当前版本，驳回则标记不可用；均写审计。"""
     version = db.get(DataVersion, version_id)
     if not version:

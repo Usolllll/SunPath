@@ -15,6 +15,21 @@ class User(Base):
     token_version: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     profile: Mapped['Profile | None'] = relationship(back_populates='user', cascade='all, delete-orphan', uselist=False)
+    # RBAC：一个用户可挂多个角色；院校管理员额外绑定 university_id
+    role_links: Mapped[list['UserRole']] = relationship(
+        back_populates='user', cascade='all, delete-orphan', lazy='selectin',
+        foreign_keys='UserRole.user_id')
+
+    @property
+    def roles(self) -> list[str]:
+        return sorted({link.role_code for link in self.role_links if link.role_code})
+
+    @property
+    def university_id(self) -> int | None:
+        for link in self.role_links:
+            if link.role_code == 'university' and link.university_id:
+                return link.university_id
+        return None
 
 class Profile(Base):
     __tablename__ = 'profiles'
@@ -60,6 +75,22 @@ class University(Base):
     transfer_year: Mapped[int | None] = mapped_column(Integer, default=None)
     official_url: Mapped[str | None] = mapped_column(String(500), default=None)             # 本科招生网/招生章程
     groups: Mapped[list['MajorGroup']] = relationship(back_populates='university')
+
+class Role(Base):
+    __tablename__ = 'roles'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(40))
+    description: Mapped[str | None] = mapped_column(String(200), default=None)
+
+class UserRole(Base):
+    __tablename__ = 'user_roles'
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), primary_key=True)
+    role_code: Mapped[str] = mapped_column(String(20), primary_key=True)
+    university_id: Mapped[int | None] = mapped_column(ForeignKey('universities.id'), nullable=True, default=None)
+    granted_by: Mapped[int | None] = mapped_column(ForeignKey('users.id'), nullable=True, default=None)
+    granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    user: Mapped['User'] = relationship(back_populates='role_links', foreign_keys=[user_id])
 
 class MajorGroup(Base):
     __tablename__ = 'major_groups'

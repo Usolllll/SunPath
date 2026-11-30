@@ -2,8 +2,9 @@
 from sqlalchemy import select, func
 from app.core.database import Base, engine, SessionLocal
 from app.core.config import get_settings
+from app.core.roles import ROLE_ADMIN, ROLE_CANDIDATE, ROLE_DEFS
 from app.core.security import hash_password
-from app.models.entities import User, Profile, University, MajorGroup, Admission, Enrollment, MajorCatalog
+from app.models.entities import User, Profile, University, MajorGroup, Admission, Enrollment, MajorCatalog, Role, UserRole
 from app.services.enrichment import apply_group, apply_university, major_cards
 from app.schemas.dto import PROVINCES
 
@@ -70,9 +71,30 @@ SCHOOLS = [
     ('南昌大学', '南昌', '江西', '211 / 双一流', '综合类', '昌大', '#8b656d', 46000),
 ]
 
+def _ensure_role_defs(db):
+    """写入四类角色字典；重复执行不重复插入。"""
+    known = {role.code for role in db.scalars(select(Role)).all()}
+    for code, name, description in ROLE_DEFS:
+        if code not in known:
+            db.add(Role(code=code, name=name, description=description))
+    db.flush()
+
+
+def _backfill_roles(db, settings):
+    """老用户补 candidate；ADMIN_EMAILS 里的账号补 admin（幂等）。"""
+    admin_emails = set(settings.admin_emails)
+    for user in db.scalars(select(User)).all():
+        codes = {link.role_code for link in user.role_links}
+        if ROLE_CANDIDATE not in codes:
+            user.role_links.append(UserRole(role_code=ROLE_CANDIDATE))
+        if (user.email or '').lower() in admin_emails and ROLE_ADMIN not in codes:
+            user.role_links.append(UserRole(role_code=ROLE_ADMIN))
+
+
 def seed():
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
+        _ensure_role_defs(db)
         for index, (name, city, region, level, category, initials, color, base_rank) in enumerate(SCHOOLS):
             if db.scalar(select(University).where(University.name == name)):
                 continue
@@ -116,6 +138,7 @@ def seed():
             user = User(email=settings.demo_email.lower(), name='林同学', password_hash=hash_password(settings.demo_password))
             user.profile = Profile(province='浙江', exam_year=2026, score=628, rank=22580, subjects=['物理', '化学', '生物'], regions=['浙江', '上海', '江苏'], majors=['计算机', '电子信息'])
             db.add(user)
+        _backfill_roles(db, settings)
         db.commit()
         counts = [db.scalar(select(func.count()).select_from(model)) for model in (University, MajorGroup, Admission, Enrollment, MajorCatalog)]
     print(f'Initialized: {counts[0]} universities, {counts[1]} groups, {counts[2]} admission records, {counts[3]} enrollment records, {counts[4]} major cards. All admission data simulated.')

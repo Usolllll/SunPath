@@ -37,6 +37,8 @@ export interface User {
   email: string;
   name: string;
   profile: Profile | null;
+  roles?: string[];
+  university_id?: number | null;
 }
 export type Risk = "reach" | "steady" | "safe";
 /**
