@@ -977,3 +977,55 @@ export interface PermissionAudit {
   denied_count: number;
   note: string;
 }
+export interface UniversityOption {
+  id: number;
+  name: string;
+  city: string;
+  region: string;
+}
+export type ApplicationStatus = "pending" | "approved" | "rejected";
+export interface UniversityApplication {
+  id: number;
+  user_id: number;
+  applicant_email: string | null;
+  applicant_name: string | null;
+  university_id: number;
+  university_name: string;
+  university_status: string | null;
+  license_no: string;
+  contact_name: string;
+  contact_phone: string;
+  status: ApplicationStatus;
+  remark: string | null;
+  reviewer_email: string | null;
+  reviewed_at: string | null;
+  created_at: string | null;
+}
+export interface UniversityApplicationList {
+  items: UniversityApplication[];
+  total: number;
+  limit?: number;
+  offset?: number;
+}
+export type UniversityStatus = "published" | "offline";
+export interface AdminUniversity {
+  id: number;
+  name: string;
+  city: string;
+  region: string;
+  level: string;
+  category: string;
+  description: string;
+  initials: string;
+  color: string;
+  official_url: string | null;
+  status: UniversityStatus;
+  owner_user_id: number | null;
+  owner_email: string | null;
+  groups: number;
+}
+export interface AdminUniversityList {
+  items: AdminUniversity[];
+  limit?: number;
+  offset?: number;
+}

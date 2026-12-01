@@ -1,12 +1,17 @@
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
-from app.models.entities import MajorGroup
+from app.models.entities import MajorGroup, University
 
 DISCLAIMER = '全部招生与录取数据为模拟样本；冲稳保为规则估算，不代表真实录取概率。正式填报请以省考试院及高校当年公布的信息为准。'
 
 def load_groups(db: Session):
-    return db.scalars(select(MajorGroup).options(selectinload(MajorGroup.university), selectinload(MajorGroup.admissions), selectinload(MajorGroup.enrollments))).all()
+    return db.scalars(
+        select(MajorGroup)
+        .join(University, MajorGroup.university_id == University.id)
+        .where(University.status == 'published')
+        .options(selectinload(MajorGroup.university), selectinload(MajorGroup.admissions), selectinload(MajorGroup.enrollments))
+    ).all()
 
 def serialize_group(group, province, year, with_plan_trend=False):
     university = group.university

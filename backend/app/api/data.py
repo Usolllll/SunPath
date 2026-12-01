@@ -24,13 +24,20 @@ def effective_mode(profile, mode):
 
 @router.get('/meta')
 def meta(db: Session = Depends(get_db)):
-    regions = db.scalars(select(University.region).distinct().order_by(University.region)).all()
+    regions = db.scalars(select(University.region).where(University.status == 'published').distinct().order_by(University.region)).all()
     return {
         'provinces': PROVINCES, 'subjects': SUBJECTS, 'regions': list(regions), 'data_year': 2026,
         'history_years': [2023, 2024, 2025], 'disclaimer': DISCLAIMER, 'engine_version': ENGINE_VERSION,
         'modes': [{'key': key, 'label': label, 'weights': scoring.weights(key)} for key, label in scoring.MODE_LABELS.items()],
         'budget_tiers': [{'name': name, 'range': label} for _ceiling, name, label in budget.BUDGET_TIERS],
     }
+
+
+@router.get('/universities/options')
+def university_options(db: Session = Depends(get_db)):
+    """院校账号申请用：已发布院校的 id/名称/地区，不暴露维护字段。"""
+    rows = db.scalars(select(University).where(University.status == 'published').order_by(University.name)).all()
+    return {'items': [{'id': row.id, 'name': row.name, 'city': row.city, 'region': row.region} for row in rows]}
 
 
 @router.get('/catalog')
@@ -115,7 +122,7 @@ async def ai_recommendations(body: AIMatchIn, user: User = Depends(current_user)
 
 @router.get('/overview')
 def overview(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return {'universities': db.scalar(select(func.count()).select_from(University)), 'groups': len(load_groups(db)), 'plans': db.scalar(select(func.count()).select_from(Plan).where(Plan.user_id == user.id)), 'data_label': '模拟样本 · 2026 招生计划'}
+    return {'universities': db.scalar(select(func.count()).select_from(University).where(University.status == 'published')), 'groups': len(load_groups(db)), 'plans': db.scalar(select(func.count()).select_from(Plan).where(Plan.user_id == user.id)), 'data_label': '模拟样本 · 2026 招生计划'}
 
 
 @router.get('/majors')

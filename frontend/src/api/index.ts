@@ -54,6 +54,11 @@ import type {
   DataVersionItem,
   SystemConfig,
   PermissionAudit,
+  UniversityOption,
+  UniversityApplication,
+  UniversityApplicationList,
+  AdminUniversity,
+  AdminUniversityList,
 } from "./types";
 export const api = {
   chatConfig: () =>
@@ -280,6 +285,45 @@ export const api = {
     http.put<StudyAbroadState>("/study-abroad/target", payload),
   /** 清除留学目标（204） */
   clearStudyAbroadTarget: () => http.delete("/study-abroad/target"),
+  // ---------------------------------------------------------------- D2：院校账号 / 院校库
+  universityOptions: () =>
+    http.get<{ items: UniversityOption[] }>("/universities/options"),
+  myUniversityApplications: () =>
+    http.get<UniversityApplicationList>("/university-applications/mine"),
+  applyUniversity: (data: {
+    university_id: number;
+    license_no: string;
+    contact_name: string;
+    contact_phone: string;
+    remark?: string | null;
+  }) => http.post<UniversityApplication>("/university-applications", data),
+  opsUniversityApplications: (params: { status?: string; limit?: number; offset?: number } = {}) =>
+    http.get<UniversityApplicationList>("/ops/university-applications", { params }),
+  reviewUniversityApplication: (
+    id: number,
+    data: { decision: "approved" | "rejected"; note?: string | null },
+  ) =>
+    http.post<UniversityApplication>(
+      `/ops/university-applications/${id}/review`,
+      data,
+    ),
+  opsUniversities: (params: { q?: string; status?: string; limit?: number; offset?: number } = {}) =>
+    http.get<AdminUniversityList>("/ops/universities", { params }),
+  createUniversity: (data: {
+    name: string;
+    city: string;
+    region: string;
+    level?: string;
+    category?: string;
+    description?: string;
+    official_url?: string | null;
+    status?: "published" | "offline";
+  }) => http.post<AdminUniversity>("/ops/universities", data),
+  updateUniversity: (id: number, data: Record<string, unknown>) =>
+    http.put<AdminUniversity>(`/ops/universities/${id}`, data),
+  universityProfile: () => http.get<AdminUniversity>("/university/profile"),
+  updateUniversityProfile: (data: { description?: string; official_url?: string | null }) =>
+    http.put<AdminUniversity>("/university/profile", data),
 };
 
 // ---------------------------------------------------------------- AI 问答流式（SSE）

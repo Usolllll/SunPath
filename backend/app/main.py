@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.database import engine
-from app.api import auth, data, favorites, plans, chat, ops, process, notices, messages, map as map_api, batches, study_abroad
+from app.api import auth, data, favorites, plans, chat, ops, process, notices, messages, map as map_api, batches, study_abroad, university_admin
 
 @asynccontextmanager
 async def lifespan(app):
@@ -24,6 +24,7 @@ app.include_router(messages.router, prefix='/api')
 app.include_router(map_api.router, prefix='/api')
 app.include_router(batches.router, prefix='/api')
 app.include_router(study_abroad.router, prefix='/api')
+app.include_router(university_admin.router, prefix='/api')
 
 @app.get('/api/health', tags=['运行状态'])
 def health():

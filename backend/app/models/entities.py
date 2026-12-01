@@ -74,6 +74,10 @@ class University(Base):
     transfer_source_url: Mapped[str | None] = mapped_column(String(500), default=None)
     transfer_year: Mapped[int | None] = mapped_column(Integer, default=None)
     official_url: Mapped[str | None] = mapped_column(String(500), default=None)             # 本科招生网/招生章程
+    owner_user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'), nullable=True, index=True)  # 院校管理员
+    status: Mapped[str] = mapped_column(String(20), default='published', index=True)        # published / offline
+    reviewed_by: Mapped[int | None] = mapped_column(ForeignKey('users.id'), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
     groups: Mapped[list['MajorGroup']] = relationship(back_populates='university')
 
 class Role(Base):
@@ -91,6 +95,22 @@ class UserRole(Base):
     granted_by: Mapped[int | None] = mapped_column(ForeignKey('users.id'), nullable=True, default=None)
     granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     user: Mapped['User'] = relationship(back_populates='role_links', foreign_keys=[user_id])
+
+class UniversityApplication(Base):
+    """院校招生账号申请：候选账号提交，运营/管理员审核后绑定院校。"""
+    __tablename__ = 'university_applications'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), index=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey('universities.id'), index=True)
+    university_name: Mapped[str] = mapped_column(String(80))
+    license_no: Mapped[str] = mapped_column(String(80))
+    contact_name: Mapped[str] = mapped_column(String(40))
+    contact_phone: Mapped[str] = mapped_column(String(30))
+    status: Mapped[str] = mapped_column(String(20), default='pending', index=True)           # pending / approved / rejected
+    remark: Mapped[str | None] = mapped_column(String(200), default=None)
+    reviewer_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 class MajorGroup(Base):
     __tablename__ = 'major_groups'

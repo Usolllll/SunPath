@@ -23,6 +23,7 @@ import {
   CalendarClock,
   Newspaper,
   Mail,
+  Building2,
 } from "lucide-vue-next";
 import { ElMessageBox } from "element-plus/es/components/message-box/index";
 import BrandLogo from "../components/BrandLogo.vue";
@@ -53,9 +54,18 @@ const nav: { path: string; label: string; icon: Component; roles?: string[] }[] 
   { path: "/messages", label: "消息中心", icon: Mail },
   { path: "/favorites", label: "我的收藏", icon: Heart, roles: ["candidate"] },
   { path: "/quality", label: "数据质量", icon: ShieldCheck, roles: ["operator", "admin"] },
+  { path: "/university-admin", label: "院校账号", icon: Building2 },
   { path: "/faq", label: "常见问题", icon: CircleHelp },
 ];
-const visibleNav = computed(() => nav.filter((item) => !item.roles || auth.hasRole(...item.roles)));
+const visibleNav = computed(() =>
+  nav
+    .filter((item) => !item.roles || auth.hasRole(...item.roles))
+    .map((item) =>
+      item.path === "/university-admin"
+        ? { ...item, label: auth.hasRole("operator", "admin") ? "院校管理" : "院校账号" }
+        : item,
+    ),
+);
 const profile = computed(() => auth.user?.profile);
 onMounted(() => {
   void favorites.load();

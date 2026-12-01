@@ -79,6 +79,11 @@ const router = createRouter({
           meta: { title: "数据质量", subtitle: "DATA QUALITY", roles: ["operator", "admin"] },
         },
         {
+          path: "university-admin",
+          component: () => import("../views/UniversityAdminView.vue"),
+          meta: { title: "院校管理", subtitle: "SCHOOL ACCOUNT", roles: ["candidate", "university", "operator", "admin"] },
+        },
+        {
           path: "faq",
           component: () => import("../views/FaqView.vue"),
           meta: { title: "常见问题", subtitle: "FAQ" },
