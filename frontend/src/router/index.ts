@@ -24,6 +24,16 @@ const router = createRouter({
           meta: { title: "考生画像", subtitle: "MY PROFILE", roles: ["candidate"] },
         },
         {
+          path: "profile-import",
+          component: () => import("../views/ProfileImportView.vue"),
+          meta: { title: "成绩导入", subtitle: "SCORE IMPORT", roles: ["candidate"] },
+        },
+        {
+          path: "profile-review",
+          component: () => import("../views/ProfileReviewView.vue"),
+          meta: { title: "加分与专项", subtitle: "POLICY REVIEW", roles: ["candidate", "operator", "admin"] },
+        },
+        {
           path: "study-abroad",
           component: () => import("../views/StudyAbroadView.vue"),
           meta: { title: "留学规划", subtitle: "STUDY ABROAD", roles: ["candidate"] },

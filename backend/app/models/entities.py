@@ -53,6 +53,8 @@ class Profile(Base):
     bonus_points: Mapped[int | None] = mapped_column(Integer, default=0)                      # 政策性加分分值 0–20
     bonus_type: Mapped[str | None] = mapped_column(String(30), default='none')                 # 加分类型枚举键
     special_programs: Mapped[list | None] = mapped_column(JSON, default=None)                 # 国家专项/地方专项/高校专项
+    bonus_review_status: Mapped[str] = mapped_column(String(20), default='none')              # none/pending/approved/rejected
+    special_review_status: Mapped[str] = mapped_column(String(20), default='none')
     user: Mapped['User'] = relationship(back_populates='profile')
 
 class University(Base):
@@ -106,6 +108,41 @@ class UniversityApplication(Base):
     license_no: Mapped[str] = mapped_column(String(80))
     contact_name: Mapped[str] = mapped_column(String(40))
     contact_phone: Mapped[str] = mapped_column(String(30))
+    status: Mapped[str] = mapped_column(String(20), default='pending', index=True)           # pending / approved / rejected
+    remark: Mapped[str | None] = mapped_column(String(200), default=None)
+    reviewer_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+class ScoreImportBatch(Base):
+    """成绩 CSV 导入批次：先预览校验，再确认写入档案。"""
+    __tablename__ = 'score_import_batches'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), index=True)
+    filename: Mapped[str] = mapped_column(String(120))
+    total_rows: Mapped[int] = mapped_column(Integer, default=0)
+    valid_rows: Mapped[int] = mapped_column(Integer, default=0)
+    invalid_rows: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default='previewed')                     # previewed / committed
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    committed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+class ScoreImportRow(Base):
+    __tablename__ = 'score_import_rows'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    batch_id: Mapped[int] = mapped_column(ForeignKey('score_import_batches.id'), index=True)
+    row_no: Mapped[int] = mapped_column(Integer)
+    data: Mapped[dict] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(10), default='valid')                         # valid / invalid
+    errors: Mapped[list] = mapped_column(JSON, default=list)
+
+class ProfileReview(Base):
+    """加分/专项资格审核：payload 保存提交时的快照，通过后才写回 Profile。"""
+    __tablename__ = 'profile_reviews'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), index=True)
+    type: Mapped[str] = mapped_column(String(20))                                            # bonus / special
+    payload: Mapped[dict] = mapped_column(JSON)
     status: Mapped[str] = mapped_column(String(20), default='pending', index=True)           # pending / approved / rejected
     remark: Mapped[str | None] = mapped_column(String(200), default=None)
     reviewer_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'), nullable=True)

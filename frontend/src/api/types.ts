@@ -31,6 +31,9 @@ export interface Profile {
   bonus_points?: number;
   bonus_type?: "none" | "minority" | "martyr" | "overseas_chinese" | "veteran" | "other";
   special_programs?: string[];
+  /** D3 审核状态：只有 approved 的加分参与推荐位次测算 */
+  bonus_review_status?: "none" | "pending" | "approved" | "rejected";
+  special_review_status?: "none" | "pending" | "approved" | "rejected";
 }
 export interface User {
   id: number;
@@ -1028,4 +1031,39 @@ export interface AdminUniversityList {
   items: AdminUniversity[];
   limit?: number;
   offset?: number;
+}
+export interface ScoreImportBatch {
+  id: number;
+  filename: string;
+  total_rows: number;
+  valid_rows: number;
+  invalid_rows: number;
+  status: "previewed" | "committed";
+  created_at: string | null;
+  committed_at: string | null;
+}
+export interface ScoreImportRow {
+  row_no: number;
+  data: Record<string, unknown>;
+  status: "valid" | "invalid";
+  errors: { field: string; message: string }[];
+}
+export interface ScoreImportPreview {
+  batch: ScoreImportBatch;
+  rows: ScoreImportRow[];
+}
+export type ProfileReviewType = "bonus" | "special";
+export type ProfileReviewStatus = "pending" | "approved" | "rejected";
+export interface ProfileReview {
+  id: number;
+  user_id: number;
+  applicant_email: string | null;
+  applicant_name: string | null;
+  type: ProfileReviewType;
+  payload: Record<string, unknown>;
+  status: ProfileReviewStatus;
+  remark: string | null;
+  reviewer_email: string | null;
+  reviewed_at: string | null;
+  created_at: string | null;
 }

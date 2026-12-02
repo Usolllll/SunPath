@@ -60,11 +60,23 @@ def update_me(body: NameIn, user: User = Depends(current_user), db: Session = De
 
 @router.put('/profile', response_model=UserOut)
 def save_profile(body: ProfileIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    payload = body.model_dump()
+    payload.pop('bonus_review_status', None)
+    payload.pop('special_review_status', None)
     if user.profile:
-        for key, value in body.model_dump().items():
+        bonus_changed = (payload.get('bonus_points') != user.profile.bonus_points
+                         or payload.get('bonus_type') != user.profile.bonus_type)
+        special_changed = payload.get('special_programs') != (user.profile.special_programs or [])
+        for key, value in payload.items():
             setattr(user.profile, key, value)
+        if bonus_changed:
+            user.profile.bonus_review_status = 'pending' if payload.get('bonus_points') else 'none'
+        if special_changed:
+            user.profile.special_review_status = 'pending' if payload.get('special_programs') else 'none'
     else:
-        user.profile = Profile(**body.model_dump())
+        user.profile = Profile(**payload)
+        user.profile.bonus_review_status = 'pending' if payload.get('bonus_points') else 'none'
+        user.profile.special_review_status = 'pending' if payload.get('special_programs') else 'none'
     db.commit()
     _try_audit(db, user, 'profile.save', f'user:{user.id}', request)
     return user

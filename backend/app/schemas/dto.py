@@ -47,6 +47,9 @@ class ProfileIn(BaseModel):
     bonus_points: int = Field(default=0, ge=0, le=20)
     bonus_type: Literal['none', 'minority', 'martyr', 'overseas_chinese', 'veteran', 'other'] = 'none'
     special_programs: list[Literal['国家专项', '地方专项', '高校专项']] = Field(default_factory=list, max_length=3)
+    # D3：审核状态由后端维护，客户端只读；PUT /profile 会忽略这两个字段
+    bonus_review_status: Literal['none', 'pending', 'approved', 'rejected'] = 'none'
+    special_review_status: Literal['none', 'pending', 'approved', 'rejected'] = 'none'
 
     @field_validator('special_programs')
     @classmethod
@@ -60,6 +63,11 @@ class ProfileIn(BaseModel):
         if v is not None:
             return v
         return {'bonus_points': 0, 'bonus_type': 'none', 'special_programs': []}[info.field_name]
+
+    @field_validator('bonus_review_status', 'special_review_status', mode='before')
+    @classmethod
+    def review_status_defaults(cls, v):
+        return 'none' if v is None else v
 
     @field_validator('subscription')
     @classmethod

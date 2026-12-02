@@ -5,7 +5,7 @@ from app.core.database import get_db
 from app.core.security import current_user
 from app.models.entities import User, University, Plan, MajorCatalog
 from app.schemas.dto import PROVINCES, SUBJECTS
-from app.services import budget, enrichment, readiness as readiness_service, real_data, scoring
+from app.services import budget, enrichment, readiness as readiness_service, real_data, scoring, policy
 from app.services.catalog import load_groups, serialize_group, DISCLAIMER, require_profile
 from app.services.recommender import recommend, balanced_plan, ENGINE_VERSION
 from app.schemas.matching import AIMatchIn
@@ -78,6 +78,7 @@ def recommendations(mode: str | None = Query(None, pattern=MODE_PATTERN), budget
         'mode': active_mode, 'weights': scoring.weights(active_mode),
         'budget': budget.budget_summary(items, getattr(profile, 'budget_total', None)),
         'budget_cap': budget_cap,
+        'policy': policy.summary(profile),
     }
 
 
@@ -111,6 +112,7 @@ def generate(count: int = Query(12, ge=3, le=30), mode: str | None = Query(None,
     return {
         'items': selected, 'missing_tiers': missing, 'mode': active_mode, 'weights': scoring.weights(active_mode),
         'budget': budget.budget_summary(selected, getattr(profile, 'budget_total', None)),
+        'policy': policy.summary(profile),
         'message': '已按 1:2:1 优先分配冲稳保梯度；不足部分由可用候选补齐。', 'disclaimer': DISCLAIMER,
     }
 
@@ -162,7 +164,9 @@ def group_readiness(group_id: int, user: User = Depends(current_user), db: Sessi
     group = next((item for item in load_groups(db) if item.id == group_id), None)
     if not group:
         raise HTTPException(404, '专业组不存在')
-    return readiness_service.group_readiness(group, profile)
+    result = readiness_service.group_readiness(group, profile)
+    result['policy'] = policy.summary(profile)
+    return result
 
 
 @router.get('/budget/estimate')

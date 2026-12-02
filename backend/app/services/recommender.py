@@ -6,7 +6,7 @@ v2：新增「取舍沙盘」模式（school / balanced / major）与预算上�
 v3：每个 item 增加 `physical_flags`（体检受限提示，复用 readiness 规则）。只增加提示字段，
 **不参与**候选池过滤、配额、打分与排序；无体检数据时为空数组。
 """
-from app.services import budget, enrichment, readiness, scoring
+from app.services import budget, enrichment, policy, readiness, scoring
 from app.services.catalog import load_groups, serialize_group
 
 ENGINE_VERSION = 'rank-rules-v2'
@@ -27,6 +27,7 @@ def recommend(db, profile, groups=None, mode=None, budget_cap=None, include_cost
     results = []
     interests = getattr(profile, 'interests', None)
     rules = enrichment.readiness_rules()
+    rank_used, bonus_applied, rank_source = policy.effective_rank(profile)
     for group in (load_groups(db) if groups is None else groups):
         if not set(group.required_subjects).issubset(set(profile.subjects)):
             continue
@@ -38,14 +39,16 @@ def recommend(db, profile, groups=None, mode=None, budget_cap=None, include_cost
         ranks = [h['rank'] for h in item['history']]
         weights = list(range(1, len(ranks) + 1))
         baseline = round(sum(r * w for r, w in zip(ranks, weights)) / sum(weights))
-        ratio = profile.rank / baseline
+        ratio = rank_used / baseline
         if ratio > 1.35:
             continue
         risk = 'safe' if ratio <= 0.8 else ('steady' if ratio <= 1.08 else 'reach')
         region_match = group.university.region in profile.regions
         major_match = any(pref in major for pref in profile.majors for major in group.majors)
         volatility = round((max(ranks) - min(ranks)) / baseline * 100, 1)
-        reasons = [f'你的位次 {profile.rank:,}，近三年加权参考位次 {baseline:,}', '符合专业组选科要求' if group.required_subjects else '专业组不限选科']
+        reasons = [f'你的位次 {rank_used:,}，近三年加权参考位次 {baseline:,}', '符合专业组选科要求' if group.required_subjects else '专业组不限选科']
+        if bonus_applied:
+            reasons.append(f'已认可政策性加分 {bonus_applied} 分，{rank_source}')
         if region_match:
             reasons.append('符合你的目标地区偏好')
         if major_match:

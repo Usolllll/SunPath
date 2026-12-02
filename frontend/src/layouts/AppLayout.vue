@@ -24,6 +24,8 @@ import {
   Newspaper,
   Mail,
   Building2,
+  FileSpreadsheet,
+  BadgeCheck,
 } from "lucide-vue-next";
 import { ElMessageBox } from "element-plus/es/components/message-box/index";
 import BrandLogo from "../components/BrandLogo.vue";
@@ -43,6 +45,8 @@ const showHelp = ref(false);
 const nav: { path: string; label: string; icon: Component; roles?: string[] }[] = [
   { path: "/", label: "规划概览", icon: LayoutDashboard },
   { path: "/profile", label: "考生画像", icon: ContactRound, roles: ["candidate"] },
+  { path: "/profile-import", label: "成绩导入", icon: FileSpreadsheet, roles: ["candidate"] },
+  { path: "/profile-review", label: "加分/专项", icon: BadgeCheck, roles: ["candidate", "operator", "admin"] },
   { path: "/study-abroad", label: "留学规划", icon: Globe2, roles: ["candidate"] },
   { path: "/data", label: "招生数据中心", icon: School },
   { path: "/analysis", label: "智能院校匹配", icon: Sparkles },
@@ -63,7 +67,9 @@ const visibleNav = computed(() =>
     .map((item) =>
       item.path === "/university-admin"
         ? { ...item, label: auth.hasRole("operator", "admin") ? "院校管理" : "院校账号" }
-        : item,
+        : item.path === "/profile-review"
+          ? { ...item, label: auth.hasRole("operator", "admin") ? "资格审核" : "加分/专项" }
+          : item,
     ),
 );
 const profile = computed(() => auth.user?.profile);

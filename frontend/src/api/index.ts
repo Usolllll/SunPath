@@ -59,6 +59,9 @@ import type {
   UniversityApplicationList,
   AdminUniversity,
   AdminUniversityList,
+  ScoreImportBatch,
+  ScoreImportPreview,
+  ProfileReview,
 } from "./types";
 export const api = {
   chatConfig: () =>
@@ -324,6 +327,32 @@ export const api = {
   universityProfile: () => http.get<AdminUniversity>("/university/profile"),
   updateUniversityProfile: (data: { description?: string; official_url?: string | null }) =>
     http.put<AdminUniversity>("/university/profile", data),
+  // ---------------------------------------------------------------- D3：成绩导入 / 加分专项
+  importTemplate: () =>
+    http.get<Blob>("/profile/import/template", { responseType: "blob" }),
+  previewImport: (filename: string, content: string) =>
+    http.post<ScoreImportPreview>("/profile/import/preview", { filename, content }),
+  commitImport: (batchId: number, rowNo?: number) =>
+    http.post<{ batch: ScoreImportBatch; row_no: number; profile: unknown }>(
+      "/profile/import/commit",
+      { batch_id: batchId, row_no: rowNo ?? null },
+    ),
+  importBatches: () =>
+    http.get<{ items: ScoreImportBatch[] }>("/profile/import/batches"),
+  submitProfileReview: (data: {
+    type: "bonus" | "special";
+    bonus_points?: number;
+    bonus_type?: string;
+    special_programs?: string[];
+  }) => http.post<ProfileReview>("/profile/reviews", data),
+  myProfileReviews: () =>
+    http.get<{ items: ProfileReview[] }>("/profile/reviews/mine"),
+  opsProfileReviews: (params: { status?: string; limit?: number; offset?: number } = {}) =>
+    http.get<{ items: ProfileReview[] }>("/ops/profile-reviews", { params }),
+  reviewProfileReview: (
+    id: number,
+    data: { decision: "approved" | "rejected"; note?: string | null },
+  ) => http.post<ProfileReview>(`/ops/profile-reviews/${id}/review`, data),
 };
 
 // ---------------------------------------------------------------- AI 问答流式（SSE）
