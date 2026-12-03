@@ -94,6 +94,11 @@ const router = createRouter({
           meta: { title: "院校管理", subtitle: "SCHOOL ACCOUNT", roles: ["candidate", "university", "operator", "admin"] },
         },
         {
+          path: "content-admin",
+          component: () => import("../views/ContentAdminView.vue"),
+          meta: { title: "内容发布", subtitle: "CONTENT", roles: ["operator", "admin"] },
+        },
+        {
           path: "faq",
           component: () => import("../views/FaqView.vue"),
           meta: { title: "常见问题", subtitle: "FAQ" },

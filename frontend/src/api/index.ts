@@ -62,6 +62,8 @@ import type {
   ScoreImportBatch,
   ScoreImportPreview,
   ProfileReview,
+  AdminAnnouncement,
+  AdminCharter,
 } from "./types";
 export const api = {
   chatConfig: () =>
@@ -353,6 +355,19 @@ export const api = {
     id: number,
     data: { decision: "approved" | "rejected"; note?: string | null },
   ) => http.post<ProfileReview>(`/ops/profile-reviews/${id}/review`, data),
+  // ---------------------------------------------------------------- D4：内容发布
+  opsAnnouncements: (params: { status?: string; limit?: number; offset?: number } = {}) =>
+    http.get<{ items: AdminAnnouncement[] }>("/ops/announcements", { params }),
+  createAnnouncement: (data: Record<string, unknown>) =>
+    http.post<AdminAnnouncement>("/ops/announcements", data),
+  updateAnnouncement: (id: number, data: Record<string, unknown>) =>
+    http.put<AdminAnnouncement>(`/ops/announcements/${id}`, data),
+  opsCharters: (params: { university_id?: number; year?: number; status?: string } = {}) =>
+    http.get<{ items: AdminCharter[] }>("/ops/charters", { params }),
+  createCharter: (data: Record<string, unknown>) =>
+    http.post<AdminCharter>("/ops/charters", data),
+  updateCharter: (id: number, data: Record<string, unknown>) =>
+    http.put<AdminCharter>(`/ops/charters/${id}`, data),
 };
 
 // ---------------------------------------------------------------- AI 问答流式（SSE）

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from sqlalchemy import func, or_, select, update
 
-from app.models.entities import Message, Plan
+from app.models.entities import Announcement, Message, Plan
 from app.services import quality
 
 DATA_DIR = Path(__file__).resolve().parents[1] / 'data'
@@ -68,9 +68,26 @@ def _matched(item: dict, keyword: str) -> bool:
     return keyword in haystack
 
 
-def list_notices(category: str = '', q: str = '', limit: int = 50) -> dict:
-    """按分类/关键词过滤；分类 chips 始终返回全量分类，便于前端稳定展示。"""
-    everything = announcements()
+def _db_to_dict(row: Announcement) -> dict:
+    return {
+        'id': row.id, 'category': row.category, 'title': row.title,
+        'publish_date': row.publish_date, 'source': row.source,
+        'source_url': row.source_url or '', 'summary': row.summary,
+        'tags': list(row.tags or []),
+    }
+
+
+def _published_db_notices(db) -> list[dict]:
+    if db is None:
+        return []
+    rows = db.scalars(select(Announcement).where(
+        Announcement.status == 'published').order_by(Announcement.publish_date.desc(), Announcement.id.desc())).all()
+    return [_db_to_dict(row) for row in rows]
+
+
+def list_notices(category: str = '', q: str = '', limit: int = 50, db=None) -> dict:
+    """按分类/关键词过滤；数据库后台公告 + 静态 JSON 索引合并返回。"""
+    everything = _published_db_notices(db) + announcements()
     items = [item for item in everything if not category or item.get('category') == category]
     keyword = (q or '').strip().lower()
     if keyword:
@@ -82,8 +99,14 @@ def list_notices(category: str = '', q: str = '', limit: int = 50) -> dict:
     return {'total': len(items), 'categories': categories, 'items': [notice_brief(item) for item in items[:limit]]}
 
 
-def find_notice(notice_id: str) -> dict | None:
+def find_notice(notice_id: str, db=None) -> dict | None:
     target = str(notice_id)
+    if db is not None and target.isdigit():
+        row = db.get(Announcement, int(target))
+        if row and row.status == 'published':
+            return _db_to_dict(row)
+        if row:
+            return None
     return next((item for item in announcements() if str(item.get('id')) == target), None)
 
 

@@ -149,6 +149,38 @@ class ProfileReview(Base):
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
+class Announcement(Base):
+    """后台发布的通知公告；前台只展示 published，历史静态 JSON 继续作为只读补充。"""
+    __tablename__ = 'announcements'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    category: Mapped[str] = mapped_column(String(20), index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    summary: Mapped[str] = mapped_column(String(500))
+    source: Mapped[str | None] = mapped_column(String(80), default=None)
+    source_url: Mapped[str | None] = mapped_column(String(500), default=None)
+    tags: Mapped[list] = mapped_column(JSON, default=list)
+    publish_date: Mapped[str] = mapped_column(String(10), index=True)                        # YYYY-MM-DD
+    status: Mapped[str] = mapped_column(String(20), default='draft', index=True)             # draft / published / offline
+    author_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+class AdmissionCharter(Base):
+    """招生章程/招生计划发布：按院校+年份保留多个版本，前台取最新已发布版本。"""
+    __tablename__ = 'admission_charters'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey('universities.id'), index=True)
+    year: Mapped[int] = mapped_column(Integer, index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    content: Mapped[str | None] = mapped_column(String(5000), default=None)
+    attachment_url: Mapped[str | None] = mapped_column(String(500), default=None)
+    status: Mapped[str] = mapped_column(String(20), default='draft', index=True)             # draft / published / offline
+    author_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
 class MajorGroup(Base):
     __tablename__ = 'major_groups'
     id: Mapped[int] = mapped_column(primary_key=True)

@@ -26,6 +26,7 @@ import {
   Building2,
   FileSpreadsheet,
   BadgeCheck,
+  Megaphone,
 } from "lucide-vue-next";
 import { ElMessageBox } from "element-plus/es/components/message-box/index";
 import BrandLogo from "../components/BrandLogo.vue";
@@ -59,6 +60,7 @@ const nav: { path: string; label: string; icon: Component; roles?: string[] }[] 
   { path: "/favorites", label: "我的收藏", icon: Heart, roles: ["candidate"] },
   { path: "/quality", label: "数据质量", icon: ShieldCheck, roles: ["operator", "admin"] },
   { path: "/university-admin", label: "院校账号", icon: Building2 },
+  { path: "/content-admin", label: "内容发布", icon: Megaphone, roles: ["operator", "admin"] },
   { path: "/faq", label: "常见问题", icon: CircleHelp },
 ];
 const visibleNav = computed(() =>

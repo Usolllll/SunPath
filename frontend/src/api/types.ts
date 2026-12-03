@@ -1067,3 +1067,33 @@ export interface ProfileReview {
   reviewed_at: string | null;
   created_at: string | null;
 }
+export type ContentStatus = "draft" | "published" | "offline";
+export interface AdminAnnouncement {
+  id: number;
+  category: string;
+  title: string;
+  summary: string;
+  source: string | null;
+  source_url: string | null;
+  tags: string[];
+  publish_date: string;
+  status: ContentStatus;
+  author_email: string | null;
+  published_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+export interface AdminCharter {
+  id: number;
+  university_id: number;
+  university_name: string | null;
+  year: number;
+  title: string;
+  content: string | null;
+  attachment_url: string | null;
+  status: ContentStatus;
+  author_email: string | null;
+  published_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
