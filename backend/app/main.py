@@ -1,6 +1,9 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from app.core.config import get_settings
 from app.core.database import engine
 from app.api import auth, data, favorites, plans, chat, ops, process, notices, messages, map as map_api, batches, study_abroad, university_admin, profile_data, content_admin
@@ -34,3 +37,9 @@ def health():
     with engine.connect() as connection:
         connection.execute(text('SELECT 1'))
     return {'status': 'ok', 'data_mode': 'simulated'}
+
+# 单进程演示：如果前端已构建（frontend/dist 存在），后端直接托管静态页面；
+# 这样老师检查时只需启动后端一个进程，不需要 Node/Vite。API 路由先注册，优先级高于静态挂载。
+_DIST = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
+if _DIST.is_dir():
+    app.mount('/', StaticFiles(directory=str(_DIST), html=True), name='frontend')
