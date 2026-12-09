@@ -2,18 +2,18 @@ import { computed, ref } from "vue";
 import { defineStore } from "pinia";
 import { api } from "../api";
 import type { User } from "../api/types";
+import { activeRoleOf, roleAllowed } from "../utils/roles";
 
 export const useAuth = defineStore("auth", () => {
   const token = ref(localStorage.getItem("sunpath.token") || "");
   const user = ref<User | null>(null);
   const hydrated = ref(false);
   const roles = computed(() => user.value?.roles ?? []);
+  /** 菜单与页面按最高角色生效，避免多角色账号把不相干入口并进来。 */
+  const activeRole = computed(() => activeRoleOf(roles.value));
 
-  /** admin 视为拥有全部角色；其余按角色交集判断。 */
   function hasRole(...codes: string[]) {
-    if (!codes.length) return true;
-    if (roles.value.includes("admin")) return true;
-    return codes.some((code) => roles.value.includes(code));
+    return roleAllowed(activeRole.value, codes);
   }
 
   function accept(data: { access_token: string; user: User }) {
@@ -38,5 +38,5 @@ export const useAuth = defineStore("auth", () => {
       }
     }
   }
-  return { token, user, roles, hydrated, hasRole, accept, clear, load };
+  return { token, user, roles, activeRole, hydrated, hasRole, accept, clear, load };
 });

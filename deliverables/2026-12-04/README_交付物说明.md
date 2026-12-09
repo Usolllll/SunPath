@@ -28,7 +28,7 @@
 ## 验证基线
 
 - 后端 pytest：**165 passed**
-- 前端 vitest：**31 passed**
+- 前端 vitest：**35 passed**
 - 前端构建：成功
 
 详见 `交付说明.md` 与代码包内 `验收证据/测试与验收报告.md`。

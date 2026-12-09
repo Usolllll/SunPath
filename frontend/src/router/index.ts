@@ -46,12 +46,12 @@ const router = createRouter({
         {
           path: "analysis",
           component: () => import("../views/AnalysisView.vue"),
-          meta: { title: "智能院校匹配", subtitle: "SMART MATCH" },
+          meta: { title: "智能院校匹配", subtitle: "SMART MATCH", roles: ["candidate"] },
         },
         {
           path: "ai-chat",
           component: () => import("../views/AiChatView.vue"),
-          meta: { title: "AI 问答", subtitle: "AI ASSISTANT" },
+          meta: { title: "AI 问答", subtitle: "AI ASSISTANT", roles: ["candidate"] },
         },
         {
           path: "planner",
@@ -66,7 +66,7 @@ const router = createRouter({
         {
           path: "process",
           component: () => import("../views/ProcessView.vue"),
-          meta: { title: "录取进程", subtitle: "ADMISSION PROCESS" },
+          meta: { title: "录取进程", subtitle: "ADMISSION PROCESS", roles: ["candidate"] },
         },
         {
           path: "notices",
