@@ -41,6 +41,7 @@ const favorites = useFavorites();
 const messages = useMessages();
 const route = useRoute();
 const router = useRouter();
+const isCandidate = computed(() => auth.activeRole === "candidate");
 const mobileOpen = ref(false);
 const showHelp = ref(false);
 const nav: { path: string; label: string; icon: Component; roles?: string[] }[] = [
@@ -150,7 +151,7 @@ function command(value: string) {
         >
       </nav>
       <div class="sidebar-bottom">
-        <div class="sidebar-note">
+        <div v-if="isCandidate" class="sidebar-note">
           <span class="tiny-sun">✳</span>
           <h4>每一份热爱，都有方向</h4>
           <p>把选择交给认真思考，<br />把未来交给无限可能。</p>
@@ -158,7 +159,7 @@ function command(value: string) {
             >探索适合我的大学 <ArrowUpRight :size="14"
           /></RouterLink>
         </div>
-        <button class="sidebar-help" @click="showHelp = true">
+        <button v-if="isCandidate" class="sidebar-help" @click="showHelp = true">
           <CircleHelp :size="17" />使用指南 <ArrowUpRight :size="14" /></button
         ><RouterLink to="/account" class="sidebar-help"
           ><Settings2 :size="17" />个人中心</RouterLink

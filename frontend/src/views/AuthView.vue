@@ -49,7 +49,9 @@ async function submit(demo = false) {
       !route.query.redirect.startsWith("//")
         ? route.query.redirect
         : "/";
-    await router.push(auth.user?.profile ? redirect : "/profile");
+    await router.push(
+      auth.activeRole === "candidate" && !auth.user?.profile ? "/profile" : redirect,
+    );
   } catch {
     /* The API interceptor presents the validation or network error. */
   } finally {

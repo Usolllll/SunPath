@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, type Component } from "vue";
 import { useRouter } from "vue-router";
 import {
   ArrowRight,
@@ -14,6 +14,12 @@ import {
   SlidersHorizontal,
   Check,
   Compass,
+  ShieldCheck,
+  Building2,
+  Megaphone,
+  BadgeCheck,
+  Newspaper,
+  Mail,
 } from "lucide-vue-next";
 import { api } from "../api";
 import type { Group, Recommendation } from "../api/types";
@@ -26,6 +32,41 @@ import GroupDrawer from "../components/GroupDrawer.vue";
 const auth = useAuth();
 const planner = usePlanner();
 const router = useRouter();
+const isCandidate = computed(() => auth.activeRole === "candidate");
+const roleHome = computed(() => {
+  const links: Record<string, { label: string; note: string; link: string; icon: Component }[]> = {
+    admin: [
+      { label: "院校管理", note: "审核院校账号、维护院校库", link: "/university-admin", icon: Building2 },
+      { label: "内容发布", note: "公告与招生章程", link: "/content-admin", icon: Megaphone },
+      { label: "资格审核", note: "加分/专项审核", link: "/profile-review", icon: BadgeCheck },
+      { label: "数据质量", note: "查看数据与运营质量", link: "/quality", icon: ShieldCheck },
+      { label: "招生数据中心", note: "查看院校与专业组", link: "/data", icon: School },
+      { label: "政策资讯", note: "查看已发布公告", link: "/notices", icon: Newspaper },
+    ],
+    operator: [
+      { label: "院校管理", note: "审核院校账号、维护院校库", link: "/university-admin", icon: Building2 },
+      { label: "内容发布", note: "公告与招生章程", link: "/content-admin", icon: Megaphone },
+      { label: "资格审核", note: "加分/专项审核", link: "/profile-review", icon: BadgeCheck },
+      { label: "数据质量", note: "查看数据与运营质量", link: "/quality", icon: ShieldCheck },
+      { label: "招生数据中心", note: "查看院校与专业组", link: "/data", icon: School },
+      { label: "消息中心", note: "查看站内消息", link: "/messages", icon: Mail },
+    ],
+    university: [
+      { label: "院校账号", note: "维护本校简介与招生入口", link: "/university-admin", icon: Building2 },
+      { label: "招生数据中心", note: "查看院校与专业组", link: "/data", icon: School },
+      { label: "政策资讯", note: "查看已发布公告", link: "/notices", icon: Newspaper },
+      { label: "消息中心", note: "查看站内消息", link: "/messages", icon: Mail },
+    ],
+  };
+  return links[auth.activeRole] ?? [];
+});
+const roleName = computed(() => ({
+  admin: "系统管理员",
+  operator: "运营",
+  university: "院校管理员",
+  candidate: "考生",
+}[auth.activeRole] ?? "用户"));
+
 const busy = ref(true);
 const failed = ref(false);
 const stats = ref({ universities: 0, groups: 0, plans: 0, data_label: "" });
@@ -107,7 +148,7 @@ const metrics = computed(() => [
 </script>
 <template>
   <div class="dashboard" v-loading="busy">
-    <div class="page-heading">
+    <div v-if="isCandidate" class="page-heading">
       <div>
         <div class="eyebrow">YOUR FUTURE STARTS HERE</div>
         <h1>
@@ -126,12 +167,19 @@ const metrics = computed(() => [
         }}<ChevronRight :size="14"
       /></RouterLink>
     </div>
+    <div v-else class="page-heading">
+      <div>
+        <div class="eyebrow">SUNPATH WORKSPACE</div>
+        <h1>{{ auth.user?.name }}，欢迎回到{{ roleName }}工作台</h1>
+        <p>这里只展示当前角色需要的内容，考生规划页面不在管理端开放。</p>
+      </div>
+    </div>
     <div v-if="failed" class="notice">
       工作台加载失败。<button class="text-button" @click="load">
         重新加载
       </button>
     </div>
-    <section class="hero-banner">
+    <section v-if="isCandidate" class="hero-banner">
       <div class="hero-copy">
         <div class="hero-label">
           <Sparkles :size="14" />让数据指路，让选择有底气
@@ -163,7 +211,7 @@ const metrics = computed(() => [
         <span class="hero-art-caption">THE FUTURE IS YOURS TO EXPLORE</span>
       </div>
     </section>
-    <section class="metric-grid">
+    <section v-if="isCandidate" class="metric-grid">
       <RouterLink
         v-for="metric in metrics"
         :key="metric.title"
@@ -182,7 +230,7 @@ const metrics = computed(() => [
           {{ metric.note }}<ArrowUpRight :size="14" /></div
       ></RouterLink>
     </section>
-    <div class="dashboard-middle">
+    <div v-if="isCandidate" class="dashboard-middle">
       <section class="panel trend-panel">
         <div class="section-heading">
           <div>
@@ -277,7 +325,7 @@ const metrics = computed(() => [
         /></RouterLink>
       </section>
     </div>
-    <section class="recommended-section">
+    <section v-if="isCandidate" class="recommended-section">
       <div class="section-heading">
         <div>
           <h3>为你发现的院校<span class="tag warm">专属推荐</span></h3>
@@ -307,6 +355,29 @@ const metrics = computed(() => [
         ></el-empty
       >
     </section>
+    <section v-if="!isCandidate" class="role-workbench">
+      <div class="section-heading">
+        <div>
+          <h3>{{ roleName }}可用功能</h3>
+          <p>只保留当前角色需要的入口，点击进入对应工作页。</p>
+        </div>
+      </div>
+      <div class="role-cards">
+        <RouterLink
+          v-for="item in roleHome"
+          :key="item.link"
+          :to="item.link"
+          class="role-card"
+        >
+          <span class="role-icon"><component :is="item.icon" :size="20" /></span>
+          <div>
+            <strong>{{ item.label }}</strong>
+            <p>{{ item.note }}</p>
+          </div>
+          <ArrowRight :size="17" />
+        </RouterLink>
+      </div>
+    </section>
     <div class="data-disclaimer">
       <Info :size="15" /><span
         >理性参考，认真选择：本站招生数据均为模拟样本，冲稳保为规则估算，不代表实际录取概率。正式填报以官方公布为准。</span
@@ -315,3 +386,57 @@ const metrics = computed(() => [
     <GroupDrawer v-model="drawer" :group="detail" />
   </div>
 </template>
+
+<style scoped>
+.role-workbench {
+  margin-top: 26px;
+}
+.role-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.role-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 18px;
+  border: 1px solid #e4e9f2;
+  border-radius: 16px;
+  background: #fff;
+  color: #1f3864;
+  text-decoration: none;
+  box-shadow: 0 8px 22px rgba(31, 56, 100, 0.05);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.role-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(31, 56, 100, 0.1);
+}
+.role-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #eef4fc;
+  color: #2f6db3;
+  flex: none;
+}
+.role-card div {
+  flex: 1;
+}
+.role-card strong {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.role-card p {
+  margin: 0;
+  color: #6a7788;
+  font-size: 13px;
+  line-height: 1.5;
+}
+</style>

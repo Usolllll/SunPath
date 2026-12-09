@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from "vue";
+import { reactive, ref, computed } from "vue";
 import {
   Save,
   ShieldCheck,
@@ -15,6 +15,7 @@ import { useAuth } from "../stores/auth";
 import { api } from "../api";
 const auth = useAuth();
 const router = useRouter();
+const isCandidate = computed(() => auth.activeRole === "candidate");
 const name = ref(auth.user?.name || "");
 const password = reactive({
   current_password: "",
@@ -83,7 +84,7 @@ async function logout() {
       <span class="preview-avatar">{{ auth.user?.name.slice(0, 1) }}</span>
       <h2>{{ auth.user?.name }}</h2>
       <p><Mail :size="14" />{{ auth.user?.email }}</p>
-      <div class="account-links">
+      <div v-if="isCandidate" class="account-links">
         <RouterLink to="/profile"
           ><UserRound :size="17" />我的考生画像<ArrowRight
             :size="15" /></RouterLink
