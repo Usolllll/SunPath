@@ -63,7 +63,7 @@ cd ..
 
 | 账号 | 密码 | 角色 / 用途 |
 |---|---|---|
-| `demo@sunpath.cn` | `Sunpath2026!` | 系统管理员 + 考生；运营、审核、内容发布 |
+| `demo@sunpath.cn` | `Sunpath2026!` | 系统管理员（仅管理端） |
 | `campus@sunpath.cn` | `Campus2026!` | 院校管理员（浙江大学）；只能改本校资料 |
 | `pending@sunpath.cn` | `Pending2026!` | 考生；带一条待审院校申请和一条待审加分 |
 

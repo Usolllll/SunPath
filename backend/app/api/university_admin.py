@@ -213,12 +213,11 @@ def review_application(application_id: int, body: ReviewIn, request: Request,
         university.owner_user_id = application.user_id
         university.reviewed_by = reviewer.id
         university.reviewed_at = utcnow()
-        link = db.get(UserRole, (application.user_id, ROLE_UNIVERSITY))
-        if link:
-            link.university_id = university.id
-        else:
-            db.add(UserRole(user_id=application.user_id, role_code=ROLE_UNIVERSITY,
-                            university_id=university.id, granted_by=reviewer.id))
+        # 通过后账号切到院校管理员，不再保留考生菜单入口；一个账号只留一个业务角色。
+        db.query(UserRole).filter(UserRole.user_id == application.user_id).delete(synchronize_session=False)
+        db.flush()
+        db.add(UserRole(user_id=application.user_id, role_code=ROLE_UNIVERSITY,
+                        university_id=university.id, granted_by=reviewer.id))
     audit.log_action(db, reviewer, f'university_application.{body.decision}',
                      target=f'application:{application.id}',
                      detail={'university_id': application.university_id,

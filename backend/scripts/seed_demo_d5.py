@@ -32,15 +32,12 @@ def utcnow():
     return datetime.now(timezone.utc)
 
 
-def ensure_role(db, user, code, university_id=None):
-    link = db.get(UserRole, (user.id, code))
-    if link:
-        if university_id is not None:
-            link.university_id = university_id
-        return link
-    link = UserRole(user_id=user.id, role_code=code, university_id=university_id)
-    db.add(link)
-    return link
+def set_single_role(db, user, code, university_id=None):
+    """演示账号只保留一个角色，避免管理端/院校端菜单里混入考生入口。"""
+    db.query(UserRole).filter(UserRole.user_id == user.id).delete(synchronize_session=False)
+    db.expire_all()
+    db.flush()
+    db.add(UserRole(user_id=user.id, role_code=code, university_id=university_id))
 
 
 def main() -> None:
@@ -58,8 +55,7 @@ def main() -> None:
                           password_hash=hash_password(CAMPUS_PASSWORD))
             db.add(campus)
             db.flush()
-        ensure_role(db, campus, ROLE_CANDIDATE)
-        ensure_role(db, campus, ROLE_UNIVERSITY, university.id)
+        set_single_role(db, campus, ROLE_UNIVERSITY, university.id)
         university.owner_user_id = campus.id
         if university.status != 'published':
             university.status = 'published'
@@ -73,7 +69,8 @@ def main() -> None:
                                       regions=['浙江', '上海'], majors=['计算机', '电子信息'])
             db.add(pending)
             db.flush()
-        ensure_role(db, pending, ROLE_CANDIDATE)
+        set_single_role(db, pending, ROLE_CANDIDATE)
+        set_single_role(db, admin, ROLE_ADMIN)
 
         existing_application = db.scalar(select(UniversityApplication).where(
             UniversityApplication.user_id == pending.id,

@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.core.database import SessionLocal, engine
-from app.core.roles import ROLE_OPERATOR, ROLE_UNIVERSITY
+from app.core.roles import ROLE_CANDIDATE, ROLE_OPERATOR, ROLE_UNIVERSITY
 from app.main import app
 from app.models.entities import University, UniversityApplication, UserRole
 from app.seed import seed
@@ -86,6 +86,7 @@ class UniversityAdminTests(unittest.TestCase):
 
         me = self.client.get('/api/auth/me', headers=candidate['headers']).json()
         self.assertIn(ROLE_UNIVERSITY, me['roles'])
+        self.assertNotIn(ROLE_CANDIDATE, me['roles'])
         self.assertEqual(me['university_id'], uid)
 
         with SessionLocal() as db:
