@@ -28,6 +28,8 @@ import type {
   DataDictionary,
   DataQuality,
   PopularityResult,
+  MajorPopularityItem,
+  AdminMajor,
   ProfileCompleteness,
   ProcessSchedule,
   ProcessResults,
@@ -244,6 +246,8 @@ export const api = {
   dataQuality: () => http.get<DataQuality>("/ops/data-quality"),
   popularity: (limit = 10) =>
     http.get<PopularityResult>("/ops/popularity", { params: { limit } }),
+  majorPopularity: (limit = 10) =>
+    http.get<MajorPopularityItem[]>("/ops/major-popularity", { params: { limit } }),
   profileCompleteness: () =>
     http.get<ProfileCompleteness>("/ops/profile-completeness"),
   // ---------------------------------------------------------------- M7：录取进程 / 模拟投档 / 征集
@@ -368,6 +372,13 @@ export const api = {
     http.post<AdminCharter>("/ops/charters", data),
   updateCharter: (id: number, data: Record<string, unknown>) =>
     http.put<AdminCharter>(`/ops/charters/${id}`, data),
+  // ---------------------------------------------------------------- D6：专业目录维护
+  opsMajors: (params: { q?: string; status?: string; limit?: number; offset?: number } = {}) =>
+    http.get<{ items: AdminMajor[]; total: number }>("/ops/majors", { params }),
+  createMajor: (data: Record<string, unknown>) =>
+    http.post<AdminMajor>("/ops/majors", data),
+  updateMajor: (id: number, data: Record<string, unknown>) =>
+    http.put<AdminMajor>(`/ops/majors/${id}`, data),
 };
 
 // ---------------------------------------------------------------- AI 问答流式（SSE）

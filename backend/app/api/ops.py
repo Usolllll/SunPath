@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import current_user, require_admin, require_roles
-from app.models.entities import AuditLog, DataVersion, Favorite, University, User
+from app.models.entities import AuditLog, DataVersion, Favorite, MajorCatalog, Plan, University, User
 from app.services import audit
 from app.services import config_view
 from app.services import data_versions
@@ -125,6 +125,35 @@ def popularity(response: Response, limit: int = Query(10, ge=1, le=50), db: Sess
     note = '收藏热度来自真实用户收藏行为（非模拟数据）。' if items else '暂无用户收藏数据。'
     # HTTP header 只允许 latin-1，故用百分号编码携带中文说明
     response.headers['X-Popularity-Note'] = quote(note, safe='')
+    return items
+
+
+@router.get('/major-popularity')
+def major_popularity(response: Response, limit: int = Query(10, ge=1, le=50), db: Session = Depends(get_db)):
+    """专业热度：按已保存方案里出现的专业次数统计（真实用户行为，非模拟）。
+
+    同一方案内同一专业只计一次；返回数组，附加说明放在 X-Major-Popularity-Note。
+    """
+    counts: dict[str, int] = {}
+    for plan in db.scalars(select(Plan)).all():
+        seen: set[str] = set()
+        for item in plan.items or []:
+            if not isinstance(item, dict):
+                continue
+            majors = item.get('majors')
+            if not isinstance(majors, list):
+                continue
+            for major in majors:
+                if isinstance(major, str) and major.strip():
+                    seen.add(major.strip())
+        for major in seen:
+            counts[major] = counts.get(major, 0) + 1
+    categories = {card.name: card.category for card in db.scalars(select(MajorCatalog)).all()}
+    ordered = sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))[:limit]
+    items = [{'name': name, 'count': count, 'category': categories.get(name)}
+             for name, count in ordered]
+    note = '专业热度来自已保存方案中的专业出现次数（同一方案内去重）。' if items else '暂无方案专业数据。'
+    response.headers['X-Major-Popularity-Note'] = quote(note, safe='')
     return items
 
 

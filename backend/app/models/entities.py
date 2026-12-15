@@ -347,6 +347,10 @@ class MajorCatalog(Base):
     riasec_secondary: Mapped[list | None] = mapped_column(JSON, default=None)
     source: Mapped[str] = mapped_column(String(120))
     as_of: Mapped[str] = mapped_column(String(20))
+    # D6: 专业目录维护与版本（FR-M3-02）
+    status: Mapped[str] = mapped_column(String(20), default='published')
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
 
 class EmploymentSummary(Base):

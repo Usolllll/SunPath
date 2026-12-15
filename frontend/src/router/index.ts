@@ -99,6 +99,11 @@ const router = createRouter({
           meta: { title: "内容发布", subtitle: "CONTENT", roles: ["operator", "admin"] },
         },
         {
+          path: "major-admin",
+          component: () => import("../views/MajorAdminView.vue"),
+          meta: { title: "专业目录", subtitle: "MAJOR CATALOG", roles: ["operator", "admin"] },
+        },
+        {
           path: "faq",
           component: () => import("../views/FaqView.vue"),
           meta: { title: "常见问题", subtitle: "FAQ" },

@@ -276,6 +276,35 @@ class OpsTests(unittest.TestCase):
         self.assertEqual(self.client.get('/api/ops/popularity',
                                          params={'limit': 1}).json()[0]['university_id'], ids[0])
 
+    def test_major_popularity_ranking_and_empty_note(self):
+        with SessionLocal() as db:
+            db.execute(delete(Plan))
+            db.commit()
+        empty = self.client.get('/api/ops/major-popularity')
+        self.assertEqual(empty.json(), [])
+        self.assertEqual(unquote(empty.headers.get('x-major-popularity-note', '')), '暂无方案专业数据。')
+
+        first = self.register('专业热度甲')
+        second = self.register('专业热度乙')
+        with SessionLocal() as db:
+            db.add_all([
+                Plan(user_id=first['id'], name='热度方案A', profile_snapshot={}, items=[
+                    {'majors': ['计算机科学与技术', '电子信息工程']},
+                    {'majors': ['计算机科学与技术']},
+                ]),
+                Plan(user_id=second['id'], name='热度方案B', profile_snapshot={}, items=[
+                    {'majors': ['计算机科学与技术', '法学']},
+                ]),
+            ])
+            db.commit()
+        response = self.client.get('/api/ops/major-popularity', params={'limit': 10})
+        items = response.json()
+        self.assertEqual(items[0], {'name': '计算机科学与技术', 'count': 2, 'category': '工学'})
+        self.assertEqual({item['name'] for item in items}, {'计算机科学与技术', '电子信息工程', '法学'})
+        self.assertEqual([item['count'] for item in items], [2, 1, 1])
+        self.assertTrue(unquote(response.headers.get('x-major-popularity-note', '')).startswith('专业热度'))
+        self.assertEqual(len(self.client.get('/api/ops/major-popularity', params={'limit': 1}).json()), 1)
+
     # ------------------------------------------------------- 画像完整度
     def test_profile_completeness_scores(self):
         account = self.register('完整度')

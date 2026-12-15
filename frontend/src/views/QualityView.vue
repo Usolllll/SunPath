@@ -22,6 +22,7 @@ import type {
   OpsTierDistribution,
   PatrolItem,
   PopularityItem,
+  MajorPopularityItem,
   BatchConfig,
 } from "../api/types";
 import { date, downloadBlob, number } from "../utils/format";
@@ -33,6 +34,8 @@ const router = useRouter();
 const quality = ref<DataQuality | null>(null);
 const popularity = ref<PopularityItem[]>([]);
 const popularityFailed = ref(false);
+const majorPopularity = ref<MajorPopularityItem[]>([]);
+const majorPopularityFailed = ref(false);
 const busy = ref(false);
 const failed = ref(false);
 const realCoverage = computed(() => coverageText(quality.value?.real ?? null));
@@ -68,6 +71,7 @@ async function load() {
   busy.value = true;
   failed.value = false;
   popularityFailed.value = false;
+  majorPopularityFailed.value = false;
   try {
     quality.value = (await api.dataQuality()).data;
   } catch {
@@ -82,6 +86,13 @@ async function load() {
   } catch {
     popularity.value = [];
     popularityFailed.value = true;
+  }
+  try {
+    const payload = (await api.majorPopularity(10)).data;
+    majorPopularity.value = payload;
+  } catch {
+    majorPopularity.value = [];
+    majorPopularityFailed.value = true;
   }
 }
 function patrolState(item: PatrolItem) {
@@ -451,6 +462,37 @@ async function exportReport() {
             popularityFailed
               ? "收藏热度暂时无法获取。"
               : "暂无收藏热度数据（真实用户行为，非模拟）。"
+          }}
+        </p>
+      </section>
+      <section class="panel quality-card">
+        <div class="quality-card-head">
+          <h3><Activity :size="16" />专业热度 Top</h3>
+          <span class="tag subtle">方案行为</span>
+        </div>
+        <ol v-if="majorPopularity.length" class="popularity-list">
+          <li
+            v-for="(item, index) in majorPopularity"
+            :key="item.name"
+            class="popularity-item"
+          >
+            <span class="popularity-rank" :class="{ top: index < 3 }">{{
+              index + 1
+            }}</span>
+            <div class="popularity-school">
+              <strong>{{ item.name }}</strong>
+              <p>{{ item.category || "未分类" }}</p>
+            </div>
+            <span class="popularity-count"
+              >{{ item.count }} <small>次出现</small></span
+            >
+          </li>
+        </ol>
+        <p v-else class="quality-note">
+          {{
+            majorPopularityFailed
+              ? "专业热度暂时无法获取。"
+              : "暂无方案专业数据（保存方案后统计）。"
           }}
         </p>
       </section>

@@ -129,22 +129,26 @@ def overview(user: User = Depends(current_user), db: Session = Depends(get_db)):
 
 @router.get('/majors')
 def majors(db: Session = Depends(get_db)):
-    cards = db.scalars(select(MajorCatalog).order_by(MajorCatalog.category, MajorCatalog.name)).all()
+    cards = db.scalars(select(MajorCatalog)
+                       .where(MajorCatalog.status == 'published')
+                       .order_by(MajorCatalog.category, MajorCatalog.name)).all()
     return {'total': len(cards), 'items': [{'name': card.name, 'code': card.code, 'category': card.category,
                                             'major_class': card.major_class, 'riasec_main': card.riasec_main,
-                                            'as_of': card.as_of} for card in cards],
+                                            'as_of': card.as_of, 'version': card.version} for card in cards],
             'note': '专业卡为项目自撰摘要，非官方专业介绍；权威介绍见阳光高考专业知识库'}
 
 
 @router.get('/majors/{name}')
 def major_detail(name: str, db: Session = Depends(get_db)):
-    card = db.scalar(select(MajorCatalog).where(MajorCatalog.name == name))
+    card = db.scalar(select(MajorCatalog).where(MajorCatalog.name == name,
+                                                MajorCatalog.status == 'published'))
     if not card:
         raise HTTPException(404, '该专业暂未收录介绍卡')
     return {'name': card.name, 'code': card.code, 'category': card.category, 'major_class': card.major_class,
             'study_what': card.study_what, 'fit_for': card.fit_for, 'hard_where': card.hard_where,
             'career_where': card.career_where, 'riasec_main': card.riasec_main,
             'riasec_secondary': card.riasec_secondary, 'source': card.source, 'as_of': card.as_of,
+            'version': card.version,
             'disclaimer': '内容为项目自撰摘要，非官方专业介绍；不构成录取或就业承诺。'}
 
 

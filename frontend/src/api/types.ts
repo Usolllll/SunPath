@@ -525,6 +525,31 @@ export type PopularityResult =
       items: PopularityItem[];
       note?: string | null;
     };
+/** GET /ops/major-popularity：方案里专业出现次数（同一方案内去重） */
+export interface MajorPopularityItem {
+  name: string;
+  count: number;
+  category: string | null;
+}
+/** 后台专业目录维护（FR-M3-02） */
+export interface AdminMajor {
+  id: number;
+  name: string;
+  code: string | null;
+  category: string;
+  major_class: string | null;
+  study_what: string;
+  fit_for: string;
+  hard_where: string;
+  career_where: string;
+  riasec_main: string[];
+  riasec_secondary: string[];
+  source: string;
+  as_of: string;
+  status: ContentStatus;
+  version: number;
+  updated_at: string | null;
+}
 export interface ProfileCompleteness {
   score: number;
   filled: string[];

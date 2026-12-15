@@ -20,6 +20,7 @@ import {
   BadgeCheck,
   Newspaper,
   Mail,
+  BookOpen,
 } from "lucide-vue-next";
 import { api } from "../api";
 import type { Group, Recommendation } from "../api/types";
@@ -38,6 +39,7 @@ const roleHome = computed(() => {
     admin: [
       { label: "院校管理", note: "审核院校账号、维护院校库", link: "/university-admin", icon: Building2 },
       { label: "内容发布", note: "公告与招生章程", link: "/content-admin", icon: Megaphone },
+      { label: "专业目录", note: "专业卡维护与版本", link: "/major-admin", icon: BookOpen },
       { label: "资格审核", note: "加分/专项审核", link: "/profile-review", icon: BadgeCheck },
       { label: "数据质量", note: "查看数据与运营质量", link: "/quality", icon: ShieldCheck },
       { label: "招生数据中心", note: "查看院校与专业组", link: "/data", icon: School },
@@ -46,6 +48,7 @@ const roleHome = computed(() => {
     operator: [
       { label: "院校管理", note: "审核院校账号、维护院校库", link: "/university-admin", icon: Building2 },
       { label: "内容发布", note: "公告与招生章程", link: "/content-admin", icon: Megaphone },
+      { label: "专业目录", note: "专业卡维护与版本", link: "/major-admin", icon: BookOpen },
       { label: "资格审核", note: "加分/专项审核", link: "/profile-review", icon: BadgeCheck },
       { label: "数据质量", note: "查看数据与运营质量", link: "/quality", icon: ShieldCheck },
       { label: "招生数据中心", note: "查看院校与专业组", link: "/data", icon: School },
