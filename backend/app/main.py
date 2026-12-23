@@ -1,4 +1,4 @@
-from contextlib import asynccontextmanager
+﻿from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -40,7 +40,7 @@ def health():
     return {'status': 'ok', 'data_mode': 'simulated'}
 
 # 单进程演示：如果前端已构建（frontend/dist 存在），后端直接托管静态页面；
-# 这样老师检查时只需启动后端一个进程，不需要 Node/Vite。API 路由先注册，优先级高于静态挂载。
+# 这样演示/部署时只需启动后端一个进程，不需要 Node/Vite。API 路由先注册，优先级高于静态挂载。
 _DIST = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 if _DIST.is_dir():
     app.mount('/', StaticFiles(directory=str(_DIST), html=True), name='frontend')
